@@ -1,0 +1,60 @@
+# Main github repository to fetch from.
+# This is going to be our base, into which we merge patches and pull requests.
+#
+# Examples
+#
+# repo = "helix-editor/helix"
+# repo = "microsoft/vscode"
+
+repo = "helix-editor/helix"
+
+# The main repository's branch
+#
+# Examples
+#
+# remote-branch = "master"
+# remote-branch = "main"
+#
+# The above always fetch the latest commit.
+# -> To use a specific commit, use the following syntax:
+#   remote-branch = "<branch> @ <hash-of-commit>"
+#
+# so for example:
+#
+# remote-branch = "master @ fccc58957eece10d0818dfa000bf5123e26ee32f"
+
+remote-branch = "master"
+
+# Branch which patchy will use to do all of its work on
+#
+# Examples
+#
+# local-branch = "some-branch-1234"
+
+local-branch = "patchy"
+
+# list of pull requests numbers which you would like to merge into the repository and branch you have specified previously
+#
+# Examples
+#
+# pull-requests = [ "12254", "10000", "8145" ]
+#
+# The above always fetch the latest commit for each pull request.
+#
+# To use a specific commit, use the following syntax:
+#   "<pull-request-number> @ <hash-of-commit>"
+#
+# so for example:
+#
+pull-requests = [
+  # "12902", # move rename files in file explorer
+  # "13113", # differentiate buffers
+  # "13057", # rust sql and json injections
+  #
+  # "12944", ":left, :center, :right support"
+  # "12806", # show path in file picker and explorer
+  # "12759", # feat: Determine comment tokens from injection layers
+]
+
+patches = ["12902", "13113", "custom_patch"]
+

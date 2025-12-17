@@ -1,0 +1,27 @@
+From 811daec0a1ab594c0bfef7b2580f1884c2a82d63 Mon Sep 17 00:00:00 2001
+From: Jiri Velek <jiri.velek@yahoo.com>
+Date: Fri, 5 Sep 2025 15:22:04 +0200
+Subject: [PATCH] tmp: fix syntax rs
+
+---
+ helix-term/src/commands/syntax.rs | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/helix-term/src/commands/syntax.rs b/helix-term/src/commands/syntax.rs
+index fec222ce8..6ca18b315 100644
+--- a/helix-term/src/commands/syntax.rs
++++ b/helix-term/src/commands/syntax.rs
+@@ -9,8 +9,9 @@
+ use futures_util::FutureExt;
+ use grep_regex::RegexMatcherBuilder;
+ use grep_searcher::{sinks, BinaryDetection, SearcherBuilder};
++pub use helix_core::syntax::Loader;
+ use helix_core::{
+-    syntax::{Loader, QueryIterEvent},
++    syntax::QueryIterEvent,
+     Rope, RopeSlice, Selection, Syntax, Uri,
+ };
+ use helix_stdx::{
+-- 
+2.51.0
+

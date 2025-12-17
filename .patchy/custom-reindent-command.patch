@@ -1,0 +1,195 @@
+From 679dbbcce8e0bc04cf6ae59eac4eba6177c1621b Mon Sep 17 00:00:00 2001
+From: Jiri Velek <jiri.velek@yahoo.com>
+Date: Tue, 4 Nov 2025 23:35:43 +0100
+Subject: [PATCH] custom_reindent_command
+
+---
+ helix-core/src/indent.rs         |  8 ++--
+ helix-term/src/commands.rs       | 70 ++++++++++++++++++++++++++++++++
+ helix-term/src/ui/editor.rs      |  3 +-
+ runtime/queries/html/indents.scm | 45 ++++++++++++++++++++
+ 4 files changed, 120 insertions(+), 6 deletions(-)
+ create mode 100644 runtime/queries/html/indents.scm
+
+diff --git a/helix-core/src/indent.rs b/helix-core/src/indent.rs
+index bdf0f405f..9c55eb236 100644
+--- a/helix-core/src/indent.rs
++++ b/helix-core/src/indent.rs
+@@ -459,10 +459,10 @@ pub fn new(grammar: Grammar, source: &str) -> Result<Self, tree_sitter::query::P
+ /// - max(0, indent - outdent)*indent_width spaces, if spaces are used for indentation
+ #[derive(Default, Debug, PartialEq, Eq, Clone)]
+ pub struct Indentation<'a> {
+-    indent: usize,
+-    indent_always: usize,
+-    outdent: usize,
+-    outdent_always: usize,
++    pub indent: usize,
++    pub indent_always: usize,
++    pub outdent: usize,
++    pub outdent_always: usize,
+     /// The alignment, as a string containing only tabs & spaces. Storing this as a string instead of e.g.
+     /// the (visual) width ensures that the alignment is preserved even if the tab width changes.
+     align: Option<RopeSlice<'a>>,
+diff --git a/helix-term/src/commands.rs b/helix-term/src/commands.rs
+index 9b7b6c176..38b42c33e 100644
+--- a/helix-term/src/commands.rs
++++ b/helix-term/src/commands.rs
+@@ -507,6 +507,7 @@ pub fn doc(&self) -> &str {
+         paste_primary_clipboard_before, "Paste primary clipboard before selections",
+         indent, "Indent selection",
+         unindent, "Unindent selection",
++        reindent, "Reindent selection",
+         format_selections, "Format selection",
+         join_selections, "Join lines inside selection",
+         join_selections_space, "Join lines inside selection and select spaces",
+@@ -4991,6 +4992,75 @@ fn unindent(cx: &mut Context) {
+     exit_select_mode(cx);
+ }
+ 
++fn reindent(cx: &mut Context) {
++    let (view, doc) = current!(cx.editor);
++
++    if let Some(language) = doc.language.as_ref() {
++        let loader: &helix_core::syntax::Loader = &cx.editor.syn_loader.load();
++
++        if let Some(indent_query) = loader.indent_query(language.language()) {
++            let text = doc.text().slice(..);
++
++            let syntax = doc.syntax();
++            let tab_width = doc.tab_width();
++
++            let mut changes: Vec<(usize, usize, Option<Tendril>)> =
++                Vec::with_capacity(doc.text().len_lines());
++
++            for cursor_line in 0..doc.text().len_lines() {
++                let cursor_line_start = text.line_to_char(cursor_line);
++
++                if line_end_char_index(&text, cursor_line) == cursor_line_start {
++                    let line_end_index = cursor_line_start;
++
++                    let indent = indent::indent_for_newline(
++                        &loader,
++                        syntax,
++                        &doc.config.load().indent_heuristic,
++                        &doc.indent_style,
++                        tab_width,
++                        text,
++                        cursor_line,
++                        line_end_index,
++                        cursor_line,
++                    );
++
++                    changes.push((line_end_index, line_end_index, Some(indent.into())));
++                } else {
++                    let pos = text
++                        .line(cursor_line)
++                        .first_non_whitespace_char()
++                        .map(|ws_offset| ws_offset + cursor_line_start)
++                        .unwrap_or(cursor_line_start);
++
++                    let indent = indent::treesitter_indent_for_pos(
++                        indent_query,
++                        doc.syntax().unwrap(),
++                        tab_width,
++                        doc.indent_width(),
++                        text,
++                        cursor_line,
++                        pos,
++                        true,
++                    )
++                    .unwrap()
++                    .to_string(&doc.indent_style, doc.tab_width());
++
++                    changes.push((cursor_line_start, pos, Some(indent.into())));
++                }
++            }
++
++            if !changes.is_empty() {
++                let transaction = Transaction::change(doc.text(), changes.into_iter());
++
++                doc.apply(&transaction, view.id);
++            }
++        }
++    }
++
++    exit_select_mode(cx);
++}
++
+ fn format_selections(cx: &mut Context) {
+     use helix_lsp::{lsp, util::range_to_lsp_range};
+ 
+diff --git a/helix-term/src/ui/editor.rs b/helix-term/src/ui/editor.rs
+index 3e2482d4a..cb532e82b 100644
+--- a/helix-term/src/ui/editor.rs
++++ b/helix-term/src/ui/editor.rs
+@@ -33,9 +33,9 @@
+ };
+ 
+ use std::{
+-    ops,
+     mem::take,
+     num::NonZeroUsize,
++    ops,
+     path::{PathBuf, MAIN_SEPARATOR, MAIN_SEPARATOR_STR},
+     rc::Rc,
+ };
+@@ -1706,4 +1706,3 @@ fn canonicalize_key(key: &mut KeyEvent) {
+         key.modifiers.remove(KeyModifiers::SHIFT)
+     }
+ }
+-
+diff --git a/runtime/queries/html/indents.scm b/runtime/queries/html/indents.scm
+new file mode 100644
+index 000000000..c1cfe599c
+--- /dev/null
++++ b/runtime/queries/html/indents.scm
+@@ -0,0 +1,45 @@
++((element
++  (start_tag
++    (tag_name) @_not_void_element))
++  (#not-any-of? @_not_void_element
++    "html" "area" "base" "basefont" "bgsound" "br" "col" "command" "embed" "frame" "hr" "image" "img"
++    "input" "isindex" "keygen" "link" "menuitem" "meta" "nextid" "param" "source" "track" "wbr")) @indent
++
++(element
++  (self_closing_tag)) @indent
++
++((start_tag
++  (tag_name) @_void_element)
++  (#any-of? @_void_element
++    "html" "area" "base" "basefont" "bgsound" "br" "col" "command" "embed" "frame" "hr" "image" "img"
++    "input" "isindex" "keygen" "link" "menuitem" "meta" "nextid" "param" "source" "track" "wbr")) @indent
++
++; These are the nodes that will be captured when we do `normal o`
++; But last element has already been ended, so capturing this
++; to mark end of last element
++; (element
++;   (end_tag
++;     ">" @outdent))
++
++; (element
++;   (self_closing_tag
++;     "/>" @outdent))
++
++; Script/style elements aren't indented, so only branch the end tag of other elements
++; (element
++;   (end_tag) @outdent)
++
++(end_tag) @outdent
++
++(script_element (start_tag)) @indent
++(style_element (start_tag)) @indent
++
++; (script_element (end_tag)) @outdent
++; (style_element (end_tag)) @outdent
++
++; [
++;   ">"
++;   "/>"
++; ] @outdent
++
++; (comment) @indent.ignore
+\ No newline at end of file
+-- 
+2.51.2
+

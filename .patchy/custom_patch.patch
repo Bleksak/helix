@@ -1,0 +1,49 @@
+From 4deef8ab2d206b25103279d90a2f664c76a358f6 Mon Sep 17 00:00:00 2001
+From: Jiri Velek <bleksak@protonmail.com>
+Date: Thu, 20 Mar 2025 17:08:54 +0100
+Subject: [PATCH] custom patch
+
+---
+ helix-term/src/ui/menu.rs   | 4 ++--
+ helix-term/src/ui/picker.rs | 4 ++--
+ 2 files changed, 4 insertions(+), 4 deletions(-)
+
+diff --git a/helix-term/src/ui/menu.rs b/helix-term/src/ui/menu.rs
+index 76e50229..cbebf1ba 100644
+--- a/helix-term/src/ui/menu.rs
++++ b/helix-term/src/ui/menu.rs
+@@ -240,12 +240,12 @@ fn handle_event(&mut self, event: &Event, cx: &mut Context) -> EventResult {
+                 return EventResult::Consumed(close_fn);
+             }
+             // arrow up/ctrl-p/shift-tab prev completion choice (including updating the doc)
+-            shift!(Tab) | key!(Up) | ctrl!('p') => {
++            shift!(Tab) | key!(Up) | ctrl!('p') | ctrl!('k') => {
+                 self.move_up();
+                 (self.callback_fn)(cx.editor, self.selection(), MenuEvent::Update);
+                 return EventResult::Consumed(None);
+             }
+-            key!(Tab) | key!(Down) | ctrl!('n') => {
++            key!(Tab) | key!(Down) | ctrl!('n') | ctrl!('j') => {
+                 // arrow down/ctrl-n/tab advances completion choice (including updating the doc)
+                 self.move_down();
+                 (self.callback_fn)(cx.editor, self.selection(), MenuEvent::Update);
+diff --git a/helix-term/src/ui/picker.rs b/helix-term/src/ui/picker.rs
+index c27b1e0b..c71bb2be 100644
+--- a/helix-term/src/ui/picker.rs
++++ b/helix-term/src/ui/picker.rs
+@@ -1084,10 +1084,10 @@ fn handle_event(&mut self, event: &Event, ctx: &mut Context) -> EventResult {
+         }
+ 
+         match key_event {
+-            shift!(Tab) | key!(Up) | ctrl!('p') => {
++            shift!(Tab) | key!(Up) | ctrl!('p') | ctrl!('k') => {
+                 self.move_by(1, Direction::Backward);
+             }
+-            key!(Tab) | key!(Down) | ctrl!('n') => {
++            key!(Tab) | key!(Down) | ctrl!('n') | ctrl!('j')=> {
+                 self.move_by(1, Direction::Forward);
+             }
+             key!(PageDown) | ctrl!('d') => {
+-- 
+2.49.0
+
